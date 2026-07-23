@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import joblib
 import numpy as np
+from analisis_texto.zero_shot import analizar_texto_bitacora
 
 app = FastAPI(
     title="MoniGuard - Servicio de Predicción de Riesgo",
@@ -47,6 +48,29 @@ class RiesgoOutput(BaseModel):
     probabilidades: dict
     modelo_usado: str
 
+class TextoInput(BaseModel):
+    texto: str
+
+
+class AnalisisTextoOutput(BaseModel):
+    etiqueta: str | None
+    confianza: float | None
+    todas_las_probabilidades: dict | None
+
+
+@app.post("/analizar-texto", response_model=AnalisisTextoOutput)
+def analizar_texto(datos: TextoInput):
+    try:
+        resultado = analizar_texto_bitacora(datos.texto)
+        if resultado is None:
+            return AnalisisTextoOutput(
+                etiqueta=None, confianza=None, todas_las_probabilidades=None
+            )
+        return AnalisisTextoOutput(**resultado)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error al analizar texto: {str(e)}"
+        )
 
 PORCENTAJE_POR_NIVEL = {"BAJO": 20, "MEDIO": 55, "ALTO": 85}
 
